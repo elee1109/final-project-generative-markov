@@ -328,14 +328,6 @@ def plot_local_transition_graph(
 def mean_next_word_entropy(
     model: "MarkovTextGenerator", temperature: float = 1.0,
 ) -> float:
-    """Return training-frequency-weighted predictive entropy in bits per token.
-
-    Apply the generator's temperature rule to each context's next-token counts.
-    Weight context entropies by their original transition counts, keeping the
-    context distribution fixed across temperatures. Include every learned
-    outcome (punctuation and <END> when present); this is not generated-text
-    entropy, held-out cross-entropy, or a measure of coherence.
-    """
     if not math.isfinite(temperature) or temperature <= 0:
         raise ValueError("temperature must be positive and finite")
     total_transitions = sum(
@@ -366,7 +358,6 @@ class OverlapScore:
 
     @property
     def percentage(self) -> Optional[float]:
-        """Return N/A as None when no five-word windows are available."""
         if self.total_windows == 0:
             return None
         return 100.0 * self.matching_windows / self.total_windows
@@ -375,12 +366,6 @@ class OverlapScore:
 def build_five_word_reference(
     training_posts: Iterable[Iterable[str]],
 ) -> set[tuple[str, ...]]:
-    """Collect normalized five-word phrases within separate training posts.
-
-    Supply word-tokenized, unpadded posts. Words are lowercased; punctuation,
-    numbers, and boundary markers are ignored. Windows may span sentences
-    within one post, but never cross between posts.
-    """
     counts = calculate_ngram_frequencies(training_posts, min_n=5, max_n=5)[5]
     return set(counts)
 
@@ -389,12 +374,6 @@ def five_word_overlap(
     generated_posts: Iterable[str],
     training_phrases: AbstractSet[tuple[str, ...]],
 ) -> OverlapScore:
-    """Score normalized five-word occurrences against the training reference.
-
-    Tokenize each generated post as words, even for character-generated text.
-    Repeated phrases count once per occurrence. Pool window counts across
-    samples, keeping their boundaries intact, rather than averaging percentages.
-    """
     if isinstance(generated_posts, str):
         raise TypeError("Pass a collection of generated posts, not one string")
     counts = calculate_ngram_frequencies(
